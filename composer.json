@@ -13,7 +13,7 @@
         "MPL-2.0"
     ],
     "require" : {
-        "php" : "^7.4|^8.0|^8.1",
+        "php" : "^8.5",
         "ext-Reflection" : "*",
         "ext-mbstring" : "*",
         "ext-pdo" : "*"
@@ -26,7 +26,18 @@
             "b2db\\" : "src/"
         }
     },
+    "autoload-dev" : {
+        "psr-4" : {
+            "b2db\\Tests\\" : "tests/"
+        }
+    },
     "require-dev": {
-        "phpstan/phpstan": "^0.12.88"
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse --memory-limit=1G"
     }
 }

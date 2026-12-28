@@ -35,16 +35,15 @@
             $docblock = str_replace("\r\n", "\n", $docblock);
             $docblock_length = strlen($docblock);
 
-            $current_annotation = null;
             $annotations = [];
 
             for ($i = 0; $i < $docblock_length; $i++) {
                 $character = $docblock[$i];
-                if ($current_annotation === null && $character === '@') {
+                if ($character === '@') {
                     $current_annotation = '';
                     $current_annotation_data = '';
                     $i++;
-                    while ($i <= $docblock_length) {
+                    while ($i < $docblock_length) {
                         $character = $docblock[$i];
                         if (in_array($character, ["\n", " ", "("], true)) {
                             break;
@@ -53,14 +52,11 @@
                         $current_annotation .= $character;
                         $i++;
                     }
-                    if ($character === '(') {
+                    if ($i < $docblock_length && $character === '(') {
                         $i++;
-                        while ($i <= $docblock_length) {
-                            if (!isset($docblock[$i])) {
-                                throw new Exception('Cannot parse annotation: ' . $docblock);
-                            }
+                        while ($i < $docblock_length) {
                             $character = $docblock[$i];
-                            if (in_array($character, array(")", '@'))) {
+                            if (in_array($character, [")", "@"], true)) {
                                 break;
                             }
 
@@ -69,10 +65,9 @@
                         }
                     }
                     $current_annotation = trim($current_annotation);
-                    if (!in_array($current_annotation, self::IGNORED_ANNOTATIONS)) {
+                    if (!in_array($current_annotation, self::IGNORED_ANNOTATIONS, true)) {
                         $annotations[$current_annotation] = new Annotation($current_annotation, $current_annotation_data);
                     }
-                    $current_annotation = null;
                 }
             }
             $this->_annotations = $annotations;

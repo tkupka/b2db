@@ -4,6 +4,8 @@
 This how-to describes how to get started using b2db. It assumes some basic knowledge about
 php, composer and systems set-up, but should be easy to follow.
 
+B2db requires PHP 8.5 or newer.
+
 ## Install composer
 B2db uses [composer](https://getcomposer.org) for dependency management, and 
 should be installed and used via composer. Download and install composer from the website 

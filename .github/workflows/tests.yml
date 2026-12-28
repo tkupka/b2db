@@ -1,0 +1,76 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: b2db
+          MARIADB_DATABASE: b2db_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mariadb-admin ping -h 127.0.0.1 -uroot -pb2db"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: b2db
+          POSTGRES_PASSWORD: b2db
+          POSTGRES_DB: b2db_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U b2db -d b2db_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_mysql, pdo_pgsql
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Audit dependencies
+        run: composer audit
+
+      - name: Static analysis
+        run: composer analyse
+
+      - name: Unit tests
+        run: composer test
+
+      - name: Integration tests (MariaDB)
+        env:
+          B2DB_TEST_DRIVER: mysql
+          B2DB_TEST_HOST: 127.0.0.1
+          B2DB_TEST_PORT: 3306
+          B2DB_TEST_USERNAME: root
+          B2DB_TEST_PASSWORD: b2db
+          B2DB_TEST_DATABASE: b2db_test
+        run: vendor/bin/phpunit --filter DatabaseTest
+
+      - name: Integration tests (PostgreSQL)
+        env:
+          B2DB_TEST_DRIVER: pgsql
+          B2DB_TEST_HOST: 127.0.0.1
+          B2DB_TEST_PORT: 5432
+          B2DB_TEST_USERNAME: b2db
+          B2DB_TEST_PASSWORD: b2db
+          B2DB_TEST_DATABASE: b2db_test
+        run: vendor/bin/phpunit --filter DatabaseTest

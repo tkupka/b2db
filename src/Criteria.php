@@ -38,7 +38,7 @@
         /**
          * Get added values
          *
-         * @return array<int|string|bool|array>
+         * @return array<int|string|bool|array<mixed>>
          */
         public function getValues(): array
         {
@@ -73,7 +73,7 @@
          *
          * @return Criteria
          */
-        public function where($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): self
+        public function where($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): self
         {
             if (!$column instanceof CriterionProvider) {
                 $column = new Criterion($column, $value, $operator, $variable, $additional, $special);
@@ -96,7 +96,7 @@
          *
          * @return Criteria
          */
-        public function having($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): self
+        public function having($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): self
         {
             if (!$column instanceof CriterionProvider) {
                 $column = new Criterion($column, $value, $operator, $variable, $additional, $special);
@@ -124,7 +124,7 @@
          *
          * @return Criteria
          */
-        public function and($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): self
+        public function and($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): self
         {
             if (isset($this->mode) && $this->mode === Query::MODE_OR) {
                 throw new Exception('Cannot combine two selection types (AND/OR) in the same Criteria. Use multiple sub-criteria instead');
@@ -149,7 +149,7 @@
          *
          * @return Criteria
          */
-        public function or($column, $value = null, string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): self
+        public function or($column, $value = null, string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): self
         {
             if (isset($this->mode) && $this->mode === Query::MODE_AND) {
                 throw new Exception('Cannot combine two selection types (AND/OR) in the same Criteria. Use multiple sub-criteria instead');

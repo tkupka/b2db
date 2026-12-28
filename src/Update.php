@@ -15,7 +15,7 @@
          * @param mixed $value
          * @param string|null $variable
          */
-        public function update(string $column, $value, string $variable = null): void
+        public function update(string $column, $value, ?string $variable = null): void
         {
             $this->add($column, $value, $variable);
         }

@@ -32,25 +32,26 @@
 
             $annotation_data = explode(',', str_replace("\n", "", $annotation_data_string));
             foreach ($annotation_data as $annotation_item) {
-                $annotation_info = explode('=', trim($annotation_item));
+                $annotation_info = explode('=', trim($annotation_item), 2);
                 $annotation_info[0] = trim($annotation_info[0], "* \t\r\n\0\x0B");
 
                 if (array_key_exists(1, $annotation_info)) {
+                    $raw_value = trim($annotation_info[1]);
                     switch (true) {
-                        case (in_array($annotation_info[1][0], ['"', "'"]) && in_array($annotation_info[1][strlen($annotation_info[1]) - 1], ['"', "'"])):
-                            $value = trim(str_replace(['"', "'"], ['', ''], $annotation_info[1]));
+                        case ($raw_value !== '' && in_array($raw_value[0], ['"', "'"], true) && in_array($raw_value[strlen($raw_value) - 1], ['"', "'"], true)):
+                            $value = trim(str_replace(['"', "'"], ['', ''], $raw_value));
                             break;
-                        case (in_array($annotation_info[1], ['true', 'false'])):
-                            $value = $annotation_info[1] === 'true';
+                        case (in_array($raw_value, ['true', 'false'], true)):
+                            $value = $raw_value === 'true';
                             break;
-                        case (is_numeric($annotation_info[1])):
-                            $value = (int) $annotation_info[1];
+                        case (is_numeric($raw_value)):
+                            $value = (int) $raw_value;
                             break;
-                        case (defined($annotation_info[1])):
-                            $value = ['type' => 'constant', 'value' => $annotation_info[1]];
+                        case ($raw_value !== '' && defined($raw_value)):
+                            $value = ['type' => 'constant', 'value' => $raw_value];
                             break;
                         default:
-                            $value = trim($annotation_info[1]);
+                            $value = $raw_value;
                     }
                     $this->_data[trim($annotation_info[0])] = $value;
                 }

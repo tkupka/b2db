@@ -2,8 +2,6 @@
 
     namespace b2db;
 
-    use b2db\interfaces\QueryInterface;
-
     /**
      * Table class
      *
@@ -29,7 +27,7 @@
         protected array $cached_entities = [];
 
         /**
-         * @var array<string, array<string, int|string|bool>|string>
+         * @var array<string, array<string, mixed>>
          */
         protected array $columns;
 
@@ -125,7 +123,7 @@
             $this->addColumn($column, ['type' => 'float', 'name' => $column, 'precision' => $precision, 'default_value' => $default_value, 'not_null' => $not_null, 'auto_inc' => $auto_inc, 'unsigned' => $unsigned]);
         }
 
-        protected function addVarchar(string $column, int $length = null, string $default_value = null, bool $not_null = false): void
+        protected function addVarchar(string $column, ?int $length = null, ?string $default_value = null, bool $not_null = false): void
         {
             $this->addColumn($column, ['type' => 'varchar', 'name' => $column, 'length' => $length, 'default_value' => $default_value, 'not_null' => $not_null]);
         }
@@ -150,7 +148,7 @@
          * @param array<string>|string $columns
          * @param string|null $index_type
          */
-        protected function addIndex(string $index_name, $columns, string $index_type = null): void
+        protected function addIndex(string $index_name, $columns, ?string $index_type = null): void
         {
             if (!is_array($columns)) {
                 $columns = [$columns];
@@ -166,7 +164,7 @@
          * @param Table $table
          * @param ?string $key
          */
-        protected function addForeignKeyColumn(string $column, Table $table, string $key = null): void
+        protected function addForeignKeyColumn(string $column, Table $table, ?string $key = null): void
         {
             $add_table = clone $table;
             $key = $key ?? $add_table->getIdColumn();
@@ -360,7 +358,7 @@
          *
          * @return ?Row
          */
-        public function rawSelectById(int $id, Query $query = null, $join = 'all'): ?Row
+        public function rawSelectById(int $id, ?Query $query = null, $join = 'all'): ?Row
         {
             if (!$id) {
                 return null;
@@ -383,7 +381,7 @@
          *
          * @return ?Saveable
          */
-        public function selectById(int $id, Query $query = null, $join = 'all'): ?Saveable
+        public function selectById(int $id, ?Query $query = null, $join = 'all'): ?Saveable
         {
             if (!$this->hasCachedB2DBObject($id)) {
                 $row = $this->rawSelectById($id, $query, $join);
@@ -415,10 +413,6 @@
          */
         public function rawSelect(Query $query, $join = 'all'): ?Resultset
         {
-            if (!$query instanceof Query) {
-                $query = new Query($this);
-            }
-
             $query->setupJoinTables($join);
             $query->generateSelectSQL();
 
@@ -496,7 +490,7 @@
          *
          * @return Resultset
          */
-        public function rawUpdate(Update $update, Query $query = null): ?Resultset
+        public function rawUpdate(Update $update, ?Query $query = null): ?Resultset
         {
             if ($query === null) {
                 $query = new Query($this);
@@ -681,6 +675,7 @@
         public function saveObject(Saveable $object): ?int
         {
             $id = $object->getB2dbID();
+            $res_id = null;
             if ($id) {
                 $update = new Update();
             } else {
@@ -709,29 +704,29 @@
                     $value = ($value) ? (int) $value : null;
                 }
 
-                if ($id && isset($update)) {
+                if ($id) {
                     $changed = true;
                     $update->add($column['name'], $value);
-                } elseif (isset($insertion) && $column['name'] !== $this->getIdColumn()) {
+                } elseif ($column['name'] !== $this->getIdColumn()) {
                     $insertion->add($column['name'], $value);
                 }
             }
 
-            if ($id && isset($update)) {
+            if ($id) {
                 if ($changed) {
                     $this->rawUpdateById($update, $id);
                 }
                 $res_id = $id;
-            } elseif (isset($insertion)) {
+            } else {
                 $res = $this->rawinsert($insertion);
                 $res_id = $res instanceof Resultset ? $res->getInsertID() : null;
             }
 
-            return $res_id ?? null;
+            return $res_id;
         }
 
         /**
-         * @param array<string, int|string> $column
+         * @param array<string, mixed> $column
          *
          * @return string
          */
@@ -755,7 +750,7 @@
         }
 
         /**
-         * @param array<string, int|string|bool> $column
+         * @param array<string, mixed> $column
          * @param bool $alter
          *
          * @return string
@@ -812,7 +807,7 @@
             if ($column['type'] !== 'text') {
                 if (isset($column['auto_inc']) && $column['auto_inc'] === true && Core::getDriver() !== Core::DRIVER_POSTGRES) {
                     $sql .= ' AUTO_INCREMENT';
-                } elseif (isset($column['default_value']) && $column['default_value'] !== null && !(Core::getDriver() === Core::DRIVER_POSTGRES && $alter) && !(isset($column['auto_inc']) && $column['auto_inc'] === true && Core::getDriver() === Core::DRIVER_POSTGRES)) {
+                } elseif (isset($column['default_value']) && !(Core::getDriver() === Core::DRIVER_POSTGRES && $alter) && !(isset($column['auto_inc']) && $column['auto_inc'] === true && Core::getDriver() === Core::DRIVER_POSTGRES)) {
                     $sql .= $this->getColumnDefaultDefinitionSQL($column);
                 }
             }
@@ -939,9 +934,7 @@
             }
 
             foreach ($queries as $query) {
-                if ($query instanceof QueryInterface) {
-                    Statement::getPreparedStatement($query)->execute();
-                }
+                Statement::getPreparedStatement($query)->execute();
             }
 
             $this->migrateData($old_table);
@@ -991,9 +984,10 @@
          *
          * @return ?Saveable
          */
-        protected function populateFromRow(Row $row = null, string $classname = null, string $id_column = null, string $row_id = null, bool $from_resultset = false): ?Saveable
+        protected function populateFromRow(?Row $row = null, ?string $classname = null, ?string $id_column = null, ?string $row_id = null, bool $from_resultset = false): ?Saveable
         {
             $item = null;
+            $previous_time = null;
             if ($row instanceof Row) {
                 if (!$from_resultset && Core::isDebugMode()) {
                     $previous_time = Core::getDebugTime();
@@ -1012,10 +1006,10 @@
 
                 $id_column = ($id_column) ?? $row->getQuery()->getTable()->getIdColumn();
                 $row_id = $row_id ?? $row->get($id_column);
-                /** @var Saveable $classname */
+                /** @var class-string<Saveable> $classname */
                 $is_cached = $classname::getB2dbTable()->hasCachedB2DBObject($row_id);
                 $item = $classname::getB2dbCachedObjectIfAvailable($row_id, $classname, $row);
-                if (!$from_resultset && !$is_cached && isset($previous_time) && Core::isDebugMode()) {
+                if (!$from_resultset && !$is_cached && $previous_time !== null) {
                     Core::objectPopulationHit(1, [$classname], $previous_time);
                 }
             }
@@ -1030,14 +1024,15 @@
          *
          * @return Saveable[]
          */
-        protected function populateFromResultset(Resultset $resultset = null, string $classname = null, string $id_column = null, string $index_column = null): array
+        protected function populateFromResultset(?Resultset $resultset = null, ?string $classname = null, ?string $id_column = null, ?string $index_column = null): array
         {
             $items = [];
+            $previous_time = null;
+            $populated_classnames = [];
+            $populated_classes = 0;
             if ($resultset instanceof Resultset) {
                 if (Core::isDebugMode()) {
                     $previous_time = Core::getDebugTime();
-                    $populated_classnames = [];
-                    $populated_classes = 0;
                 }
 
                 $query = $resultset->getQuery();
@@ -1059,14 +1054,13 @@
                     $is_cached = $table->hasCachedB2DBObject($row_id);
                     $item = $this->populateFromRow($row, $classname, $id_column, $row_id, true);
                     $items[$row->get($index_column)] = $item;
-                    if (!$is_cached && isset($populated_classes) && Core::isDebugMode()) {
+                    if (!$is_cached && $previous_time !== null) {
                         $populated_classnames[$classname] = $classname;
                         $populated_classes++;
                     }
                 }
 
-                /** @noinspection NotOptimalIfConditionsInspection */
-                if (Core::isDebugMode() && isset($populated_classes, $populated_classnames, $previous_time)) {
+                if ($previous_time !== null) {
                     Core::objectPopulationHit($populated_classes, $populated_classnames, $previous_time);
                 }
             }

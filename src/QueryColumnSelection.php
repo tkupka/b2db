@@ -33,7 +33,7 @@
          * @param ?string $variable
          * @param ?string $additional
          */
-        public function __construct(Query $query, string $column, string $alias = '', string $special = null, string $variable = null, string $additional = null)
+        public function __construct(Query $query, string $column, string $alias = '', ?string $special = null, ?string $variable = null, ?string $additional = null)
         {
             $this->query = $query;
             $this->column = $column;
