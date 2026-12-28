@@ -17,7 +17,7 @@
         /**
          * @var array<string>
          */
-        protected array $columns;
+        protected array $columns = [];
 
         /**
          * @var array<int|string|bool>
@@ -26,7 +26,7 @@
 
         protected string $sql;
 
-        protected string $action;
+        protected ?string $action = null;
 
         /**
          * The table this query originates from
@@ -66,12 +66,12 @@
         public function setSql(string $sql): void
         {
             $this->sql = $sql;
-            unset($this->action);
+            $this->action = null;
         }
 
         public function getAction(): string
         {
-            if (!isset($this->action)) {
+            if ($this->action === null) {
                 $action = substr($this->sql, 0, 5);
 
                 switch ($action) {

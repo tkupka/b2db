@@ -23,7 +23,7 @@
          * @param string $column
          * @param ?string $order
          */
-        public function __construct(string $column, string $order = null)
+        public function __construct(string $column, ?string $order = null)
         {
             $this->column = $column;
             $this->order = $order ?? self::SORT_ASC;

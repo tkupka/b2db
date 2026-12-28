@@ -99,7 +99,7 @@
         protected static array $cached_entity_classes = [];
 
         /**
-         * @var array<string, array>
+         * @var array<string, array<string, mixed>>
          */
         protected static array $cached_table_classes = [];
 
@@ -137,11 +137,13 @@
         }
 
         /**
+         * Return the current time in milliseconds.
+         *
          * @return int
          */
         public static function getDebugTime(): int
         {
-            return array_sum(explode(' ', (int) microtime()));
+            return (int) round(microtime(true) * 1000);
         }
 
         public static function isDebugLoggingEnabled(): bool
@@ -166,7 +168,7 @@
         /**
          * Initialize B2DB and load related B2DB classes
          *
-         * @param array<string, int|string|array<string, int|string>> $configuration [optional] Configuration to load
+         * @param array<string, bool|int|string|array<string, int|string>> $configuration [optional] Configuration to load
          * @param interfaces\Cache|callable $cache_object
          */
         public static function initialize(array $configuration = [], $cache_object = null): void
@@ -268,10 +270,10 @@
         }
 
         /**
-         * @param ?array<int, array<string, int|string>> $backtrace
-         * @return array<string, int|string|array<int, string>>
+         * @param ?array<int, array<string, mixed>> $backtrace
+         * @return array<string, mixed>
          */
-        protected static function getRelevantDebugBacktraceElement(array $backtrace = null): array
+        protected static function getRelevantDebugBacktraceElement(?array $backtrace = null): array
         {
             $trace = null;
             $backtrace = $backtrace ?? debug_backtrace();
@@ -365,7 +367,6 @@
                 ];
             }
 
-            // @phpstan-ignore-next-line
             self::$sql_hits[] = [
                 'sql' => $sql,
                 'values' => implode(', ', $values),
@@ -508,7 +509,7 @@
          */
         public static function getDSN(): string
         {
-            if (!isset(self::$dsn) || self::$dsn === null) {
+            if (!isset(self::$dsn)) {
                 self::generateDSN();
             }
             return self::$dsn;
@@ -673,10 +674,9 @@
                 $pwd = self::getPassword();
                 $dsn = self::getDSN();
 
-                self::$db_connection = new PDO($dsn, $uname, $pwd);
-                if (!self::$db_connection instanceof PDO) {
-                    throw new Exception('Could not connect to the database, but not caught by PDO');
-                }
+                self::$db_connection = new PDO($dsn, $uname, $pwd, [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+                ]);
 
                 switch (self::getDriver())
                 {
@@ -899,7 +899,7 @@
             self::$cache_object->set($key, self::$cached_entity_classes[$classname]);
         }
 
-        protected static function cacheEntityClass(string $classname, string $reflection_classname = null): void
+        protected static function cacheEntityClass(string $classname, ?string $reflection_classname = null): void
         {
             $rc_name = $reflection_classname ?? $classname;
             $reflection = new ReflectionClass($rc_name);
@@ -992,7 +992,7 @@
                         ];
 
                         if (!$collection) {
-                            if (!$column_annotation || !isset($column)) {
+                            if (!$column_annotation) {
                                 throw new Exception("The property '$property_name' in class '$classname' is missing an @Column annotation, or is improperly marked as not being a collection");
                             }
                             $column_name = $column_prefix . $annotation->getProperty('name', substr($property_name, 1));
@@ -1035,7 +1035,7 @@
 
         /**
          * @param string $classname
-         * @return array<string, string|array>
+         * @return array<string, mixed>
          */
         public static function getTableDetails(string $classname): array
         {
@@ -1059,7 +1059,13 @@
 
         /**
          * @param string $classname
-         * @return ?array<string, array<string, int|string|bool>|string>
+         * @return ?array{
+         *     columns: array<string, array<string, mixed>>,
+         *     foreign_columns: array<string, array<string, string>>,
+         *     id: string,
+         *     discriminator: mixed,
+         *     name: string
+         * }
          */
         public static function getCachedTableDetails(string $classname): ?array
         {
@@ -1086,7 +1092,7 @@
          * @param string|null $detail
          * @return int|array<string, string|int>|string|null
          */
-        protected static function getCachedEntityDetail(string $classname, string $key, string $detail = null)
+        protected static function getCachedEntityDetail(string $classname, string $key, ?string $detail = null)
         {
             self::populateCachedClassFiles($classname);
             if (array_key_exists($classname, self::$cached_entity_classes)) {

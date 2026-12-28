@@ -49,7 +49,7 @@
                     throw new \Exception("Configured cache path ({$options['path']}) is not writable. Please check your configuration.");
                 }
 
-                $this->path = $options['path'];
+                $this->path = rtrim($options['path'], '/\\') . DIRECTORY_SEPARATOR;
             }
         }
 
@@ -179,7 +179,9 @@
                     break;
                 case self::TYPE_FILE:
                     $filename = $this->path . $key . '.cache';
-                    unlink($filename);
+                    if (file_exists($filename)) {
+                        unlink($filename);
+                    }
             }
 
             return true;

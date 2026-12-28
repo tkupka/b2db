@@ -306,7 +306,7 @@
 
                 $sql_parts = [];
                 foreach ($this->query->getSelectionColumns() as $column => $selection) {
-                    $alias = ($selection->getAlias()) ?? $this->query->getSelectionAlias($column);
+                    $alias = $selection->getAlias();
                     $sub_sql = $selection->getVariableString();
                     if ($selection->isSpecial()) {
                         $sub_sql .= mb_strtoupper($selection->getSpecial()) . '(' . self::quoteIdentifier($selection->getColumn()) . ')';
@@ -339,9 +339,6 @@
          */
         public function getSelectSQL(bool $all = false): string
         {
-            if (!$this->query->getTable() instanceof Table) {
-                throw new Exception('Trying to generate sql when no table is being used.');
-            }
             $sql = $this->generateSelectSQL();
             $sql .= $this->generateJoinSQL();
             if (!$all) {
@@ -372,9 +369,6 @@
          */
         public function getCountSQL(): string
         {
-            if (!$this->query->getTable() instanceof Table) {
-                throw new Exception('Trying to generate sql when no table is being used.');
-            }
             $sql = $this->generateCountSQL();
             $sql .= $this->generateJoinSQL();
             $sql .= $this->generateWhereSQL();
@@ -409,9 +403,6 @@
          */
         public function getUpdateSQL(Update $update): string
         {
-            if (!$this->query->getTable() instanceof Table) {
-                throw new Exception('Trying to generate sql when no table is being used.');
-            }
             $sql = $this->generateUpdateSQL($update);
             $sql .= $this->generateWhereSQL(true);
 
@@ -427,9 +418,6 @@
          */
         public function getInsertSQL(Insertion $insertion): string
         {
-            if (!$this->query->getTable() instanceof Table) {
-                throw new Exception('Trying to generate sql when no table is being used.');
-            }
 
             $inserts = [];
             $values = [];
@@ -460,9 +448,6 @@
          */
         public function getDeleteSQL(): string
         {
-            if (!$this->query->getTable() instanceof Table) {
-                throw new Exception('Trying to generate sql when no table is being used.');
-            }
             $sql = 'DELETE FROM ' . $this->getTable()->getSqlTableName();
             $sql .= $this->generateWhereSQL(true);
 

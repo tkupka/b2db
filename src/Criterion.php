@@ -80,18 +80,16 @@
          * @param ?string $additional[optional]
          * @param ?string $special[optional]
          */
-        public function __construct(string $column, $value = '', string $operator = self::EQUALS, string $variable = null, string $additional = null, string $special = null)
+        public function __construct(string $column, $value = '', string $operator = self::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null)
         {
             if ($column !== '') {
                 $this->column = $column;
                 $this->value = $value;
-                if ($operator !== null) {
-                    if ($operator === self::IN && !$value) {
-                        throw new Exception('Cannot use an empty value for WHERE IN criteria');
-                    }
-
-                    $this->operator = $operator;
+                if ($operator === self::IN && !$value) {
+                    throw new Exception('Cannot use an empty value for WHERE IN criteria');
                 }
+
+                $this->operator = $operator;
                 if ($variable) {
                     $this->variable = $variable;
                 }

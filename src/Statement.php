@@ -30,7 +30,7 @@
         protected PDOStatement $statement;
 
         /**
-         * @var array<int, string|int|bool>|bool
+         * @var array<int|string, mixed>|bool
          */
         protected $values = [];
 
@@ -74,6 +74,7 @@
         public function execute(): Resultset
         {
             $values = ($this->getQuery() instanceof QueryInterface) ? $this->getQuery()->getValues() : [];
+            $previous_time = null;
             if (Core::isDebugMode()) {
                 if (Core::isDebugLoggingEnabled() && class_exists('\\caspar\\core\\Logging')) {
                     // TODO: Add event support instead of manual tie-in
@@ -86,12 +87,18 @@
                 $previous_time = Core::getDebugTime();
             }
 
-            $res = $this->statement->execute($values);
+            try {
+                $res = $this->statement->execute($values);
+            } catch (PDOException $e) {
+                if ($previous_time !== null) {
+                    Core::sqlStatementHit($this, $previous_time);
+                }
+                throw new Exception($e->getMessage(), $this->printSQL());
+            }
 
             if (!$res) {
                 $error = $this->statement->errorInfo();
-                /** @noinspection NotOptimalIfConditionsInspection */
-                if (Core::isDebugMode() && isset($previous_time)) {
+                if ($previous_time !== null) {
                     Core::sqlStatementHit($this, $previous_time);
                 }
                 throw new Exception($error[2], $this->printSQL());
@@ -126,8 +133,7 @@
 
             $return_value = new Resultset($this);
 
-            /** @noinspection NotOptimalIfConditionsInspection */
-            if (Core::isDebugMode() && isset($previous_time)) {
+            if ($previous_time !== null) {
                 Core::sqlStatementHit($this, $previous_time);
             }
 
@@ -167,7 +173,7 @@
         /**
          * Fetch the resultset
          *
-         * @return array<int|string, bool|int|string|array>|bool
+         * @return array<int|string, mixed>|bool
          */
         public function fetch()
         {
@@ -187,10 +193,6 @@
          */
         protected function prepare(): void
         {
-            if (!Core::getDBlink() instanceof PDO) {
-                throw new Exception('Connection not up, can\'t prepare the statement');
-            }
-
             $this->statement = Core::getDBlink()->prepare($this->query->getSql());
         }
 

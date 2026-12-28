@@ -223,10 +223,6 @@
          */
         public function addSelectionColumn(string $column, string $alias = '', string $special = '', string $variable = '', string $additional = ''): self
         {
-            if (!$this->table instanceof Table) {
-                throw new \Exception('You must set the from-table before adding selection columns');
-            }
-
             $column = $this->getSelectionColumn($column);
             $select_alias = ($alias === '') ? str_replace('.', '_', $column) : $alias;
 
@@ -277,7 +273,7 @@
          *
          * @return Criteria
          */
-        public function where($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): Criteria
+        public function where($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): Criteria
         {
             if (!$column instanceof Criteria) {
                 $criteria = new Criteria();
@@ -303,7 +299,7 @@
          *
          * @return Criteria
          */
-        public function and($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): Criteria
+        public function and($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): Criteria
         {
             if (isset($this->mode) && $this->mode === self::MODE_OR) {
                 throw new Exception('Cannot combine two selection types (AND/OR) in the same Query. Use sub-criteria instead');
@@ -328,7 +324,7 @@
          *
          * @return Criteria
          */
-        public function or($column, $value = '', string $operator = Criterion::EQUALS, string $variable = null, string $additional = null, string $special = null): Criteria
+        public function or($column, $value = '', string $operator = Criterion::EQUALS, ?string $variable = null, ?string $additional = null, ?string $special = null): Criteria
         {
             if (isset($this->mode) && $this->mode === self::MODE_AND) {
                 throw new Exception('Cannot combine two selection types (AND/OR) in the same Query. Use sub-criteria instead');
@@ -351,22 +347,14 @@
          * @param Table $table The table to join
          * @param string $joined_table_column The left matching column
          * @param string $column The right matching column
-         * @param array<array> $criteria An array of criteria (ex: array(array(DB_FLD_ISSUE_ID, 1), array(DB_FLD_ISSUE_STATE, 1));
+         * @param array<int, array<int, mixed>> $criteria An array of criteria (ex: array(array(DB_FLD_ISSUE_ID, 1), array(DB_FLD_ISSUE_STATE, 1));
          * @param string $join_type Type of join
          * @param ?Table $on_table If different than the main table, specify the left side of the join here
          *
          * @return Table
          */
-        public function join(Table $table, string $joined_table_column, string $column, array $criteria = [], string $join_type = Join::LEFT, Table $on_table = null): Table
+        public function join(Table $table, string $joined_table_column, string $column, array $criteria = [], string $join_type = Join::LEFT, ?Table $on_table = null): Table
         {
-            if (!$this->table instanceof Table) {
-                throw new Exception('Cannot use ' . $this->table . ' as a table. You need to call setTable() before trying to join a new table');
-            }
-
-            if (!$table instanceof Table) {
-                throw new Exception('Cannot join table ' . $table . ' since it is not a table');
-            }
-
             foreach ($this->joins as $join) {
                 if ($join->getTable()->getB2dbAlias() === $table->getB2dbAlias()) {
                     $table = clone $table;
@@ -507,16 +495,18 @@
         /**
          * Get the selection alias for a specified column
          *
-         * @param string|array<string, string> $column
+         * @param mixed $column
          */
         public function getSelectionAlias($column): string
         {
-            if (!is_numeric($column) && !is_string($column)) {
-                if (is_array($column) && array_key_exists('column', $column)) {
+            if (is_array($column)) {
+                if (array_key_exists('column', $column)) {
                     $column = $column['column'];
                 } else {
                     throw new Exception('Invalid column!');
                 }
+            } elseif (!is_numeric($column) && !is_string($column)) {
+                throw new Exception('Invalid column!');
             }
             if (!isset($this->aliases[$column])) {
                 $this->aliases[$column] = str_replace('.', '_', $column);
@@ -533,7 +523,7 @@
          *
          * @return Query
          */
-        public function addOrderBy($column, string $sort = null): self
+        public function addOrderBy($column, ?string $sort = null): self
         {
             if (is_array($column)) {
                 foreach ($column as $single_column) {
@@ -591,7 +581,7 @@
          *
          * @return Query
          */
-        public function addGroupBy($column, string $sort = null): self
+        public function addGroupBy($column, ?string $sort = null): self
         {
             if (is_array($column)) {
                 foreach ($column as $single_column) {

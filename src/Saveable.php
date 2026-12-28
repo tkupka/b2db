@@ -10,6 +10,7 @@
      * @property ?int $id
      * @property ?int $_id
      */
+    #[\AllowDynamicProperties]
     class Saveable
     {
 
@@ -32,7 +33,7 @@
             return call_user_func([$b2db_table_name, 'getTable']);
         }
 
-        public static function getB2dbCachedObjectIfAvailable(int $id, string $classname, Row $row = null): ?Saveable
+        public static function getB2dbCachedObjectIfAvailable(int $id, string $classname, ?Row $row = null): ?Saveable
         {
             $has_cached = self::getB2dbTable()->hasCachedB2DBObject($id);
             $object = ($has_cached) ? self::getB2dbTable()->getB2dbCachedObject($id) : new $classname($id, $row);
@@ -65,6 +66,9 @@
         protected function _b2dbLazyLoad(string $property, bool $use_cache = true)
         {
             $relation_details = Core::getCachedEntityRelationDetails('\\'.get_class($this), $property);
+            if ($relation_details === null) {
+                throw new \Exception("Unknown relation definition for property $property in class \\" . get_class($this));
+            }
             if ($relation_details['collection']) {
                 if (array_key_exists('manytomany', $relation_details) && $relation_details['manytomany']) {
                     $table = $relation_details['joinclass'];
@@ -74,21 +78,20 @@
                     $table = $relation_details['joinclass'];
                 }
                 /**
-                 * @var Saveable[] $items
-                 * @var Table $table
+                 * @var ?Saveable[] $items
+                 * @var class-string<Table> $table
                  */
                 $items = (isset($table)) ? $table::getTable()->getForeignItems($this, $relation_details) : null;
                 $this->$property = $items ?? array();
             } elseif (is_numeric($this->$property)) {
                 if ($this->$property > 0) {
-                    if ($relation_details && class_exists($relation_details['class'])) {
-                        /** @var Saveable $classname */
+                    if (class_exists($relation_details['class'])) {
+                        /** @var class-string<Saveable> $classname */
                         $classname = $relation_details['class'];
                         try {
                             if (!$use_cache) {
                                 $this->$property = new $classname($this->$property);
                             } else {
-                                /** @var Saveable $classname */
                                 $this->$property = $classname::getB2dbCachedObjectIfAvailable($this->$property, (string) $classname);
                             }
                         } catch (\Exception $e) {
@@ -104,7 +107,7 @@
             return $this->$property;
         }
 
-        protected function _populatePropertiesFromRow(Row $row, bool $traverse = true, string $foreign_key = null): void
+        protected function _populatePropertiesFromRow(Row $row, bool $traverse = true, ?string $foreign_key = null): void
         {
             $table = self::getB2dbTable();
             $id_column = $table->getIdColumn();
@@ -164,7 +167,7 @@
 
         protected function _postInitialize(): void {}
 
-        protected function _construct(Row $row, string $foreign_key = null): void {}
+        protected function _construct(Row $row, ?string $foreign_key = null): void {}
 
         protected function _clone(): void {}
 
@@ -212,12 +215,9 @@
             }
         }
 
-        final public function __construct(int $id = null, Row $row = null, bool $traverse = true, string $foreign_key = null)
+        final public function __construct(?int $id = null, ?Row $row = null, bool $traverse = true, ?string $foreign_key = null)
         {
             if (isset($id)) {
-                if (!is_numeric($id)) {
-                    throw new \Exception('Please specify a valid id for object of type \\' . get_class($this));
-                }
                 if ($row === null) {
                     $row = self::getB2dbTable()->rawSelectById($id);
                 }
@@ -335,7 +335,7 @@
          *
          * @return Saveable The morphed object, or this object if unmorphed
          */
-        final public function morph(string $classname = null, ?bool $keep_id = true): ?Saveable
+        final public function morph(?string $classname = null, ?bool $keep_id = true): Saveable
         {
             if (!isset($classname)) {
                 $table = self::getB2dbTable();

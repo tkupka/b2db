@@ -35,19 +35,17 @@
         {
             $this->query = $statement->getQuery();
 
-            if ($this->query instanceof QueryInterface) {
-                if ($this->query->isInsert()) {
-                    $this->last_insert_id = $statement->getInsertID();
-                } elseif ($this->query->isSelect()) {
-                    while ($row = $statement->fetch()) {
-                        $this->rows[] = new Row($row, $statement);
-                    }
-                    $this->max_pointer = count($this->rows);
-                    $this->current_pointer = 0;
-                } elseif ($this->query->isCount()) {
-                    $value = $statement->fetch();
-                    $this->max_pointer = $value['num_col'] ?? 0;
+            if ($this->query->isInsert()) {
+                $this->last_insert_id = $statement->getInsertID();
+            } elseif ($this->query->isSelect()) {
+                while ($row = $statement->fetch()) {
+                    $this->rows[] = new Row($row, $statement);
                 }
+                $this->max_pointer = count($this->rows);
+                $this->current_pointer = 0;
+            } elseif ($this->query->isCount()) {
+                $value = $statement->fetch();
+                $this->max_pointer = $value['num_col'] ?? 0;
             }
         }
 
@@ -98,7 +96,7 @@
         /**
          * @return mixed|null
          */
-        public function get(string $column, string $foreign_key = null)
+        public function get(string $column, ?string $foreign_key = null)
         {
             $row = $this->getCurrentRow();
             if (!$row instanceof Row) {

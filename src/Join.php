@@ -36,10 +36,10 @@
          * @param string $left_column
          * @param string $right_column
          * @param string $original_column
-         * @param array<array> $additional_criteria
+         * @param array<int, array<int, mixed>> $additional_criteria
          * @param string $join_type
          */
-        public function __construct(Table $table, string $left_column, string $right_column, string $original_column, array $additional_criteria = null, string $join_type = self::LEFT)
+        public function __construct(Table $table, string $left_column, string $right_column, string $original_column, ?array $additional_criteria = null, string $join_type = self::LEFT)
         {
             $this->table = $table;
             $this->left_column = $left_column;

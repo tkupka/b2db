@@ -101,7 +101,7 @@
          * @param mixed $value
          * @param ?string $variable
          */
-        public function add(string $column, $value, string $variable = null): void
+        public function add(string $column, $value, ?string $variable = null): void
         {
             $this->criteria[$column] = new Criterion($column, $value, Criterion::EQUALS, $variable);
         }

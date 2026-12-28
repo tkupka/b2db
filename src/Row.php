@@ -46,7 +46,7 @@
             return $this->statement->getQuery()->getJoins();
         }
 
-        protected function getColumnName(string $column, string $foreign_key = null): string
+        protected function getColumnName(string $column, ?string $foreign_key = null): string
         {
             if ($foreign_key !== null) {
                 foreach ($this->statement->getQuery()->getJoins() as $join) {
@@ -65,12 +65,8 @@
         /**
          * @return ?mixed
          */
-        public function get(string $column, string $foreign_key = null)
+        public function get(string $column, ?string $foreign_key = null)
         {
-            if (!isset($this->statement)) {
-                throw new Exception('Statement did not execute, cannot return unknown value for column ' . $column);
-            }
-
             $column = $this->getColumnName($column, $foreign_key);
 
             return $this->fields[$this->statement->getQuery()->getSelectionAlias($column)] ?? null;
